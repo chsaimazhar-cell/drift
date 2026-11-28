@@ -88,15 +88,15 @@ class LocalThreadPoolJobQueue:
         self.max_workers = max(1, max_workers)
         self._repository = repository
         self.executor = ThreadPoolExecutor(max_workers=self.max_workers, thread_name_prefix="drift-download")
+        self._lock = threading.Lock()
+        self._in_flight: set[str] = set()
+        self._stop_dispatcher = threading.Event()
+        self._dispatcher: threading.Thread | None = None
 
     @property
     def repository(self) -> JobRepository:
         """Resolve the default repository at use time; explicit injections stay pinned."""
         return self._repository if self._repository is not None else JOB_REPOSITORY
-        self._lock = threading.Lock()
-        self._in_flight: set[str] = set()
-        self._stop_dispatcher = threading.Event()
-        self._dispatcher: threading.Thread | None = None
 
     def _execute_claimed(self, job_id: str, worker_id: str) -> None:
         job = self.repository.claim_job(job_id, worker_id, lease_seconds=self.LEASE_SECONDS)
