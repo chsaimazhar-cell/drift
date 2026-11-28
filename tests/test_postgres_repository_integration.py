@@ -201,7 +201,7 @@ class PostgresRepositoryIntegrationTests(unittest.TestCase):
         self.assertEqual(self.repo.active_count(), 0)
 
     def test_late_worker_updates_cannot_resurrect_cancelled_jobs(self):
-        job = self.make_job(status="downloading", lease_owner="worker-cancel")
+        job = self.make_job(status="downloading", phase="Downloading", lease_owner="worker-cancel")
         self.repo.insert(job)
         self.assertTrue(self.repo.cancel_active(job["id"]))
 
