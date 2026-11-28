@@ -200,6 +200,29 @@ class PostgresRepositoryIntegrationTests(unittest.TestCase):
         self.assertIsNone(cancelled["lease_expires_at"])
         self.assertEqual(self.repo.active_count(), 0)
 
+    def test_late_worker_updates_cannot_resurrect_cancelled_jobs(self):
+        job = self.make_job(status="downloading", lease_owner="worker-cancel")
+        self.repo.insert(job)
+        self.assertTrue(self.repo.cancel_active(job["id"]))
+
+        # Simulate a progress/status callback arriving after the API committed
+        # cancellation in the shared database.
+        self.assertFalse(self.repo.update(
+            job["id"], {"status": "downloading", "progress": 75, "phase": "Downloading"}
+        ))
+        cancelled = self.repo.get(job["id"])
+        self.assertEqual(cancelled["status"], "cancelled")
+        self.assertEqual(cancelled["phase"], "Cancelled")
+        self.assertNotEqual(cancelled.get("progress"), 75)
+
+        # Preserve the API's existing missing-file behavior for ready jobs.
+        ready = self.make_job(status="ready")
+        self.repo.insert(ready)
+        self.assertTrue(self.repo.update(
+            ready["id"], {"status": "failed", "phase": "Failed", "error": "File expired"}
+        ))
+        self.assertEqual(self.repo.get(ready["id"])["status"], "failed")
+
     def test_cancel_active_is_idempotent_and_preserves_terminal_jobs(self):
         job = self.make_job(status="ready")
         self.repo.insert(job)
