@@ -16,6 +16,8 @@ The current API runtime is initialized in `drift.py`:
 
 The PostgreSQL repository and worker modules are currently integration building blocks, not active API runtime adapters.
 
+The `DRIFT_RUNTIME` startup guard currently accepts only `local` (the default). Values such as `postgres` deliberately fail startup with a clear error instead of silently starting SQLite. This is a safety guard, not PostgreSQL runtime support.
+
 ## HTTP route audit
 
 | Route | Current repository / runtime dependency | Required production behavior |
