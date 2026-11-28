@@ -124,17 +124,27 @@ class PostgresJobRepository:
         return rows
 
     def update(self, job_id, updates):
+        """Update a job without allowing stale workers to resurrect terminal jobs."""
         values = {key: value for key, value in updates.items() if key in self.MUTABLE_COLUMNS}
         if not values:
-            return
+            return False
         values["updated_at"] = __import__("time").time()
         assignments = []
         params = []
         for key, value in values.items():
             assignments.append(f"{key}={self._timestamp_expr(key)}")
             params.append(value)
-        params.append(job_id)
-        self._execute(f"UPDATE drift_jobs SET {', '.join(assignments)} WHERE id=%s", params)
+        params.extend((job_id, updates.get("status")))
+        # Normal progress/state updates are active-only. Preserve the existing
+        # API behavior that can mark a ready file as failed if it has expired.
+        # In particular, never let a late downloading/processing update replace
+        # a cancellation committed by the API in another process.
+        return self._execute(
+            f"UPDATE drift_jobs SET {', '.join(assignments)} "
+            "WHERE id=%s AND (status IN ('queued','downloading','processing') "
+            "OR (status='ready' AND %s='failed'))",
+            params,
+        ) == 1
 
     def update_owned(self, job_id, lease_owner, updates):
         """Update an active job only while this worker still owns its lease."""
