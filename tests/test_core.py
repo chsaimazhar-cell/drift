@@ -1208,5 +1208,21 @@ class DriftHelperTests(unittest.TestCase):
             queue.shutdown(wait=True, cancel_pending=True)
 
 
+class RuntimeModeTests(unittest.TestCase):
+    def test_runtime_defaults_to_local(self):
+        with patch.dict(os.environ, {"DRIFT_RUNTIME": ""}):
+            self.assertEqual(drift.configured_runtime_mode(), "local")
+
+    def test_postgres_runtime_fails_closed_until_shared_runtime_is_ready(self):
+        with patch.dict(os.environ, {"DRIFT_RUNTIME": "postgres"}):
+            with self.assertRaisesRegex(RuntimeError, "not enabled yet"):
+                drift.configured_runtime_mode()
+
+    def test_unknown_runtime_mode_fails_closed(self):
+        with patch.dict(os.environ, {"DRIFT_RUNTIME": "sqlite-cloud"}):
+            with self.assertRaisesRegex(RuntimeError, "Unsupported DRIFT_RUNTIME"):
+                drift.configured_runtime_mode()
+
+
 if __name__ == "__main__":
     unittest.main()
