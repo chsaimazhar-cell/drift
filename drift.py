@@ -296,6 +296,19 @@ def db() -> Generator[sqlite3.Connection, None, None]:
         conn.close()
 
 
+def configured_runtime_mode() -> str:
+    """Return the explicitly selected runtime mode, failing closed for unwired modes."""
+    mode = os.getenv("DRIFT_RUNTIME", "local").strip().lower() or "local"
+    if mode == "local":
+        return mode
+    if mode == "postgres":
+        raise RuntimeError(
+            "The PostgreSQL API runtime is not enabled yet. Drift is still in preparation; "
+            "do not switch runtime modes until shared queue, cancellation, and storage are complete."
+        )
+    raise RuntimeError(f"Unsupported DRIFT_RUNTIME mode: {mode!r}")
+
+
 def init_db() -> None:
     """Initialize the configured local repository schema."""
     JOB_REPOSITORY.initialize()
@@ -1595,6 +1608,7 @@ class LimitedThreadingHTTPServer(ThreadingHTTPServer):
 
 
 def main():
+    configured_runtime_mode()
     init_db()
     recovered = recover_interrupted_jobs()
     JOB_QUEUE.start_dispatcher()
