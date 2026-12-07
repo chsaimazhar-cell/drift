@@ -96,3 +96,15 @@ The unit tests cover URL validation, DNS rejection, quality selection, filename 
 ## License
 
 No license file is currently present. Reuse and redistribution permissions are therefore not explicitly granted.
+
+
+## Streamlit Community Cloud
+
+A Streamlit entry point is available at `streamlit_app.py`. To deploy it:
+
+1. Open [Streamlit Community Cloud](https://share.streamlit.io/) and connect the GitHub account that can administer this repository.
+2. Choose **Create app**, select this repository and the `streamlit-deploy` branch, and set the app file to `streamlit_app.py`.
+3. Deploy. Python packages are declared in `requirements.txt`; `packages.txt` installs FFmpeg.
+4. In app settings, keep access private unless you intend to operate a public downloader service.
+
+The hosted UI defaults to a 100 MB download limit because Streamlit's download button holds file data in app memory. Files are temporary and may disappear when the app restarts. Community Cloud deploys from GitHub and applies updates pushed to the selected branch.
